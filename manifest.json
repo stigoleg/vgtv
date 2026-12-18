@@ -1,0 +1,68 @@
+{
+  "manifest_version": 3,
+  "name": "VG / VGTV Ad-Free Playback",
+  "version": "1.1.0",
+  "description": "Redirects video ad requests to empty VAST/VMAP responses, stubs missing consent APIs, and fast-forwards fallback ads on vg.no and vgtv.no.",
+  "minimum_chrome_version": "119",
+  "permissions": [
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "*://*.vg.no/*",
+    "*://*.vgtv.no/*",
+    "*://vmap.stream.schibsted.media/*",
+    "*://ib.adnxs.com/*",
+    "*://delivery.adnuntius.com/*",
+    "*://pubads.g.doubleclick.net/*",
+    "*://adsdk.microsoft.com/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "ad_redirects",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.vg.no/*",
+        "https://*.vgtv.no/*"
+      ],
+      "js": [
+        "page-world.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    },
+    {
+      "matches": [
+        "https://*.vg.no/*",
+        "https://*.vgtv.no/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "surrogates/empty-vast.xml",
+        "surrogates/empty-vmap.xml",
+        "surrogates/noop.js"
+      ],
+      "matches": [
+        "https://*.vg.no/*",
+        "https://*.vgtv.no/*"
+      ]
+    }
+  ]
+}

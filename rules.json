@@ -1,0 +1,169 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/surrogates/empty-vmap.xml"
+      }
+    },
+    "condition": {
+      "urlFilter": "||vmap.stream.schibsted.media/",
+      "initiatorDomains": [
+        "vg.no",
+        "vgtv.no"
+      ],
+      "resourceTypes": [
+        "xmlhttprequest",
+        "other"
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/surrogates/empty-vmap.xml"
+      }
+    },
+    "condition": {
+      "urlFilter": "||ib.adnxs.com/vmap",
+      "initiatorDomains": [
+        "vg.no",
+        "vgtv.no"
+      ],
+      "resourceTypes": [
+        "xmlhttprequest",
+        "other"
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/surrogates/empty-vast.xml"
+      }
+    },
+    "condition": {
+      "urlFilter": "||ib.adnxs.com/ptv",
+      "initiatorDomains": [
+        "vg.no",
+        "vgtv.no"
+      ],
+      "resourceTypes": [
+        "xmlhttprequest",
+        "other"
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/surrogates/empty-vast.xml"
+      }
+    },
+    "condition": {
+      "urlFilter": "||ib.adnxs.com/cr?*format=vast*",
+      "initiatorDomains": [
+        "vg.no",
+        "vgtv.no"
+      ],
+      "resourceTypes": [
+        "xmlhttprequest",
+        "other"
+      ]
+    }
+  },
+  {
+    "id": 5,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/surrogates/empty-vast.xml"
+      }
+    },
+    "condition": {
+      "urlFilter": "||delivery.adnuntius.com/i?*tt=vast*",
+      "initiatorDomains": [
+        "vg.no",
+        "vgtv.no"
+      ],
+      "resourceTypes": [
+        "xmlhttprequest",
+        "other"
+      ]
+    }
+  },
+  {
+    "id": 6,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/surrogates/empty-vmap.xml"
+      }
+    },
+    "condition": {
+      "regexFilter": "^https?://pubads\\.g\\.doubleclick\\.net/gampad/(?:ads|vmap)\\?(?:.*&)?output=(?:xml_)?vmap[0-9]*(?:&|$)",
+      "initiatorDomains": [
+        "vg.no",
+        "vgtv.no"
+      ],
+      "resourceTypes": [
+        "xmlhttprequest",
+        "other"
+      ]
+    }
+  },
+  {
+    "id": 7,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/surrogates/empty-vast.xml"
+      }
+    },
+    "condition": {
+      "regexFilter": "^https?://pubads\\.g\\.doubleclick\\.net/gampad/(?:ads|vmap)\\?(?:.*&)?output=(?:xml_)?vast[0-9]*(?:&|$)",
+      "initiatorDomains": [
+        "vg.no",
+        "vgtv.no"
+      ],
+      "resourceTypes": [
+        "xmlhttprequest",
+        "other"
+      ]
+    }
+  },
+  {
+    "id": 8,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/surrogates/noop.js"
+      }
+    },
+    "condition": {
+      "urlFilter": "||adsdk.microsoft.com/",
+      "initiatorDomains": [
+        "vg.no",
+        "vgtv.no"
+      ],
+      "resourceTypes": [
+        "script"
+      ]
+    }
+  }
+]

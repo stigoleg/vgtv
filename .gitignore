@@ -1,0 +1,4 @@
+# Chrome writes an indexed DNR ruleset cache here when loading the unpacked extension.
+_metadata/
+
+.DS_Store

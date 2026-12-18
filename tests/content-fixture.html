@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>content.js fixture</title>
+  <style>
+    body { margin: 16px; font-family: monospace; background: #111; color: #eee; }
+    .player {
+      position: relative;
+      width: 320px;
+      height: 180px;
+      margin-bottom: 12px;
+      background: #000;
+      overflow: hidden;
+    }
+    .player video {
+      display: block;
+      width: 320px;
+      height: 180px;
+    }
+    .ima-ad-container {
+      position: absolute;
+      inset: 0;
+      width: 320px;
+      height: 180px;
+      background: #320;
+    }
+    .ad-overlay {
+      position: absolute;
+      inset: 0;
+      width: 320px;
+      height: 180px;
+      background: rgba(120, 0, 0, 0.7);
+      color: #fff;
+    }
+    #ima1 { display: none; }
+    #overlay4 { display: none; }
+    #results { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>content.js fixture</h1>
+
+  <div id="p1" class="jwplayer player">
+    <video id="v1"></video>
+    <div id="ima1" class="ima-ad-container">
+      <video id="av1"></video>
+    </div>
+  </div>
+
+  <div id="p2" class="jwplayer player">
+    <video id="v2"></video>
+  </div>
+
+  <div id="p3" class="jwplayer player">
+    <video id="v3"></video>
+  </div>
+
+  <div id="p4" class="jwplayer player">
+    <video id="v4"></video>
+    <div id="overlay4" class="ad-overlay">Annonse</div>
+  </div>
+
+  <div id="p5" class="jwplayer player">
+    <video id="v5"></video>
+    <div class="ima-ad-container"><span>Empty IMA shell</span></div>
+  </div>
+
+  <pre id="results">RUNNING</pre>
+
+  <script src="../content.js"></script>
+  <script>
+    (async () => {
+      const results = [];
+      const resultsElement = document.getElementById('results');
+
+      function check(name, condition, details) {
+        results.push({
+          name,
+          pass: Boolean(condition),
+          details: details === undefined ? '' : String(details)
+        });
+        render();
+      }
+
+      function render(final) {
+        const lines = results.map((result) => {
+          const suffix = result.details ? ` — ${result.details}` : '';
+          return `${result.pass ? 'PASS' : 'FAIL'} ${result.name}${suffix}`;
+        });
+        const failed = results.filter((result) => !result.pass).length;
+        lines.push(`SUMMARY passed=${results.length - failed} failed=${failed}`);
+        resultsElement.textContent = lines.join('\n');
+        document.documentElement.dataset.testStatus = final
+          ? (failed === 0 ? 'passed' : 'failed')
+          : 'running';
+      }
+
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      async function settle(ms = 90) {
+        await wait(ms);
+      }
+
+      function mockTimeline(video, duration, initialTime) {
+        let currentTime = initialTime;
+        const writes = [];
+
+        Object.defineProperty(video, 'duration', {
+          configurable: true,
+          get: () => duration
+        });
+        Object.defineProperty(video, 'readyState', {
+          configurable: true,
+          get: () => 1
+        });
+        Object.defineProperty(video, 'currentTime', {
+          configurable: true,
+          get: () => currentTime,
+          set: (value) => {
+            writes.push(value);
+            currentTime = value;
+          }
+        });
+
+        return {
+          writes,
+          get currentTime() {
+            return currentTime;
+          }
+        };
+      }
+
+      const $ = (id) => document.getElementById(id);
+
+      const p1 = $('p1');
+      const ima1 = $('ima1');
+      const v1 = $('v1');
+      const av1 = $('av1');
+      const p2 = $('p2');
+      const v2 = $('v2');
+      const p3 = $('p3');
+      const v3 = $('v3');
+      const p4 = $('p4');
+      const v4 = $('v4');
+      const overlay4 = $('overlay4');
+      const v5 = $('v5');
+
+      const timelineV1 = mockTimeline(v1, 120, 10);
+      const timelineAv1 = mockTimeline(av1, 30, 0);
+      const timelineV2 = mockTimeline(v2, 120, 10);
+      const timelineV3 = mockTimeline(v3, 60, 5);
+      const timelineV4 = mockTimeline(v4, 90, 7);
+      const timelineV5 = mockTimeline(v5, 80, 2);
+
+      v3.muted = true;
+      v3.playbackRate = 1.5;
+
+      try {
+        // Baseline: hidden/unrelated ad markup must not affect content videos.
+        await settle(120);
+        check('baseline v1 untouched', v1.muted === false && v1.playbackRate === 1);
+        check('baseline v4 untouched by hidden overlay', v4.muted === false && v4.playbackRate === 1);
+        check('baseline v5 untouched by empty IMA shell', v5.muted === false && v5.playbackRate === 1);
+
+        // 1. JW ad flag + IMA overlay: mute, 16x, seek only the dedicated ad video.
+        p1.classList.add('jw-flag-ads');
+        ima1.style.display = 'block';
+        await settle();
+        check('ad start mutes content video', v1.muted === true);
+        check('ad start speeds content video to 16x', v1.playbackRate === 16, `rate=${v1.playbackRate}`);
+        check('ad start mutes dedicated ad video', av1.muted === true);
+        check('ad start speeds dedicated ad video to 16x', av1.playbackRate === 16, `rate=${av1.playbackRate}`);
+        check(
+          'dedicated ad video is seeked near its end',
+          timelineAv1.writes.length === 1 && timelineAv1.currentTime >= 29.9 && timelineAv1.currentTime <= 30,
+          `writes=${JSON.stringify(timelineAv1.writes)}`
+        );
+        check('content video is never seeked', timelineV1.writes.length === 0, `writes=${JSON.stringify(timelineV1.writes)}`);
+
+        // 2. Player resets playbackRate during the ad: observer/media events re-apply.
+        v1.playbackRate = 1;
+        await settle();
+        check('rate reset during ad is corrected', v1.playbackRate === 16, `rate=${v1.playbackRate}`);
+
+        // 3. Ad ends: restore immediately so resumed content is never left
+        //    playing muted at 16x.
+        p1.classList.remove('jw-flag-ads');
+        ima1.style.display = 'none';
+        await settle();
+        check('ad end restores audio', v1.muted === false);
+        check('ad end restores playbackRate to 1', v1.playbackRate === 1, `rate=${v1.playbackRate}`);
+        check('content timeline still untouched', timelineV1.writes.length === 0, `writes=${JSON.stringify(timelineV1.writes)}`);
+
+        // 4. A second ad in the same pod is fast-forwarded again, then restored again.
+        p1.classList.add('jw-flag-ads');
+        ima1.style.display = 'block';
+        await settle();
+        check('second ad in pod is fast-forwarded again', v1.muted === true && v1.playbackRate === 16);
+        p1.classList.remove('jw-flag-ads');
+        ima1.style.display = 'none';
+        await settle();
+        check('second ad end restores content again', v1.muted === false && v1.playbackRate === 1);
+
+        // 5. Visible IMA container alone (without a JW flag) is enough to detect an ad.
+        ima1.style.display = 'block';
+        await settle();
+        check('visible IMA container triggers ad state', v1.muted === true && v1.playbackRate === 16);
+        ima1.style.display = 'none';
+        await wait(380);
+        await settle(20);
+        check('IMA container hide restores content', v1.muted === false && v1.playbackRate === 1);
+
+        // 6. Stitched ad flagged like JW's IMA plugin (jw-flag-ads-googleima):
+        //    mute + 16x, never seek.
+        p2.classList.add('jw-flag-ads-googleima');
+        await settle();
+        check('stitched ad mutes main video', v2.muted === true);
+        check('stitched ad speeds main video to 16x', v2.playbackRate === 16, `rate=${v2.playbackRate}`);
+        check(
+          'stitched ad never seeks the main video',
+          timelineV2.writes.length === 0 && timelineV2.currentTime === 10,
+          `writes=${JSON.stringify(timelineV2.writes)} currentTime=${timelineV2.currentTime}`
+        );
+        p2.classList.remove('jw-flag-ads-googleima');
+        await wait(380);
+        await settle(20);
+        check('stitched ad end restores main video', v2.muted === false && v2.playbackRate === 1);
+
+        // 7. Pre-existing user choices (muted autoplay, 1.5x speed) are preserved.
+        p3.classList.add('jw-flag-ads');
+        await settle();
+        check('pre-muted player is still sped up during ad', v3.playbackRate === 16, `rate=${v3.playbackRate}`);
+        p3.classList.remove('jw-flag-ads');
+        await wait(380);
+        await settle(20);
+        check('pre-muted state is preserved', v3.muted === true);
+        check('pre-ad playbackRate 1.5 is preserved', v3.playbackRate === 1.5, `rate=${v3.playbackRate}`);
+
+        // 8. Fallback generic overlay marker, only when visible.
+        overlay4.style.display = 'block';
+        await settle();
+        check('visible ad overlay triggers ad state', v4.muted === true && v4.playbackRate === 16);
+        overlay4.style.display = 'none';
+        await wait(380);
+        await settle(20);
+        check('hidden ad overlay restores content', v4.muted === false && v4.playbackRate === 1);
+        check('overlay fallback never seeks main video', timelineV4.writes.length === 0, `writes=${JSON.stringify(timelineV4.writes)}`);
+
+        // 9. Empty visible IMA shell without a video remains ignored.
+        check('empty IMA shell did not affect v5', v5.muted === false && v5.playbackRate === 1, `rate=${v5.playbackRate}`);
+        check('v5 timeline untouched', timelineV5.writes.length === 0);
+
+        // 10. A player added later inside an open shadow root is discovered.
+        const host = document.createElement('div');
+        host.id = 'shadow-host';
+        document.body.appendChild(host);
+        const shadow = host.attachShadow({ mode: 'open' });
+        const shadowPlayer = document.createElement('div');
+        shadowPlayer.className = 'jwplayer';
+        shadowPlayer.style.cssText = 'width:320px;height:180px;background:#000;';
+        const v6 = document.createElement('video');
+        v6.style.cssText = 'width:320px;height:180px;';
+        shadowPlayer.appendChild(v6);
+        shadow.appendChild(shadowPlayer);
+        const timelineV6 = mockTimeline(v6, 45, 3);
+
+        await settle(150);
+        shadowPlayer.classList.add('jw-flag-ads');
+        await settle(150);
+        check('shadow DOM player ad mutes video', v6.muted === true);
+        check('shadow DOM player ad speeds video to 16x', v6.playbackRate === 16, `rate=${v6.playbackRate}`);
+        check('shadow DOM player timeline untouched', timelineV6.writes.length === 0, `writes=${JSON.stringify(timelineV6.writes)}`);
+
+        shadowPlayer.classList.remove('jw-flag-ads');
+        await wait(420);
+        await settle(30);
+        check('shadow DOM player restores after ad', v6.muted === false && v6.playbackRate === 1, `rate=${v6.playbackRate}`);
+      } catch (error) {
+        check('fixture threw an unexpected error', false, error && error.stack ? error.stack : error);
+      }
+
+      render(true);
+    })();
+  </script>
+</body>
+</html>
